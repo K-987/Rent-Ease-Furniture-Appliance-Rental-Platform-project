@@ -53,27 +53,6 @@ Styling & Icons: Tailwind CSS (CDN), Google Fonts (Inter), FontAwesome 6
 
 Backend / Storage: Firebase Auth & Cloud Firestore integration with an automatic Local Demo Mode fallback when offline or unconfigured.
 
-🚀 Getting Started
-
-Run Locally
-
-Clone or download this repository:
-
-git clone https://github.com/yourusername/rentease.git
-
-
-Open index.html (or rentease.html) directly in any modern web browser—no build step or local server required.
-
-Deploy on GitHub Pages
-
-Ensure the main file is named index.html in the root of your repository.
-
-Go to your repository Settings → Pages.
-
-Under Build and deployment, select the main branch and / (root) folder, then click Save.
-
-Your live site will be available at https://yourusername.github.io/rentease/.
-
 🗺️ Future Enhancements
 
 Online payment gateway integration & auto-renewals
