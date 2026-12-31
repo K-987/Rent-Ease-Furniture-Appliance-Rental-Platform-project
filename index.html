@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentEase – Furniture & Appliance Rental Platform</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              indigo: '#1e293b',
+              teal: '#0d9488',
+              tealDark: '#0f766e',
+              slateBg: '#f8fafc',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Drawer & Modal Animations */
+    .drawer-enter {
+      transform: translateX(0%);
+    }
+    .drawer-exit {
+      transform: translateX(100%);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Left: Logo & City Selector -->
+        <div class="flex items-center gap-3 sm:gap-5">
+          <button onclick="switchView('catalog')" class="flex items-center gap-2.5 group focus:outline-none">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-600 to-slate-800 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition">
+              <i class="fa-solid fa-couch text-sm"></i>
+            </div>
+            <div class="text-left">
+              <span class="text-xl font-extrabold tracking-tight text-slate-800">Rent<span class="text-teal-600">Ease</span></span>
+              <span class="hidden sm:block text-[10px] font-medium text-slate-400 -mt-1 tracking-wide uppercase">Urban Living</span>
+            </div>
+          </button>
+
+          <!-- City Selector -->
+          <div class="relative flex items-center bg-slate-100 hover:bg-slate-200/70 transition rounded-xl px-2.5 py-1.5 border border-slate-200">
+            <i class="fa-solid fa-location-dot text-teal-600 text-xs mr-1.5"></i>
+            <select id="city-selector" onchange="handleCityChange(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none cursor-pointer pr-1">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Center: Navigation Tabs (Desktop) -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+          <button id="nav-catalog" onclick="switchView('catalog')" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition">
+            <i class="fa-solid fa-store mr-1.5 text-xs"></i>Catalog
+          </button>
+          <button id="nav-rentals" onclick="switchView('rentals')" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition">
+            <i class="fa-solid fa-box-open mr-1.5 text-xs"></i>My Rentals
+          </button>
+          <button id="nav-admin" onclick="switchView('admin')" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition">
+            <i class="fa-solid fa-chart-line mr-1.5 text-xs"></i>Admin Dashboard
+          </button>
+        </nav>
+
+        <!-- Right: Cart & Profile/Auth -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Role Quick Badge -->
+          <button onclick="toggleRoleQuick()" title="Click to switch between Customer & Admin role" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition bg-slate-50 border-slate-200 text-slate-700 hover:border-teal-500 hover:text-teal-700">
+            <i id="role-badge-icon" class="fa-solid fa-user text-teal-600"></i>
+            <span id="role-badge-text">Customer</span>
+            <i class="fa-solid fa-repeat text-[10px] text-slate-400 ml-0.5"></i>
+          </button>
+
+          <!-- Cart Button -->
+          <button onclick="toggleCartDrawer(true)" class="relative p-2.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 transition border border-slate-200">
+            <i class="fa-solid fa-cart-shopping text-base"></i>
+            <span id="cart-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-teal-600 text-white text-[11px] font-bold flex items-center justify-center shadow">0</span>
+          </button>
+
+          <!-- Auth / Profile Button -->
+          <button id="auth-btn" onclick="openAuthModal()" class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <i class="fa-solid fa-user-circle"></i>
+            <span id="auth-btn-label" class="hidden sm:inline">Sign In</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Bar -->
+      <div class="flex md:hidden items-center justify-between gap-1 pb-2.5 overflow-x-auto">
+        <button id="mob-nav-catalog" onclick="switchView('catalog')" class="mob-nav-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition">
+          <i class="fa-solid fa-store mr-1"></i>Catalog
+        </button>
+        <button id="mob-nav-rentals" onclick="switchView('rentals')" class="mob-nav-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition">
+          <i class="fa-solid fa-box-open mr-1"></i>My Rentals
+        </button>
+        <button id="mob-nav-admin" onclick="switchView('admin')" class="mob-nav-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition">
+          <i class="fa-solid fa-chart-line mr-1"></i>Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== VIEW 1: PRODUCT CATALOG ==================== -->
+    <section id="view-catalog" class="animate-fade-in">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-800 via-slate-900 to-teal-900 text-white p-6 sm:p-10 mb-8 shadow-lg">
+        <div class="relative z-10 max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-xs font-semibold mb-4">
+            <i class="fa-solid fa-sparkles"></i> Flexible Monthly Rentals in <span id="hero-city-name">Bengaluru</span>
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-3">
+            Furnish your home without the heavy upfront cost.
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base mb-6">
+            Rent premium furniture and essential appliances with flexible 3, 6, or 12-month tenures, free maintenance, and easy relocation support.
+          </p>
+          <div class="flex flex-wrap gap-3 text-xs sm:text-sm font-medium text-slate-200">
+            <span class="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-truck-fast text-teal-400"></i> 48-hr Delivery</span>
+            <span class="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-wrench text-teal-400"></i> Free Maintenance</span>
+            <span class="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-shield-halved text-teal-400"></i> Refundable Deposit</span>
+          </div>
+        </div>
+        <!-- Decorative Background Circles -->
+        <div class="hidden lg:block absolute -right-12 -top-12 w-72 h-72 rounded-full bg-teal-500/10 blur-2xl"></div>
+        <div class="hidden lg:block absolute right-16 -bottom-16 w-56 h-56 rounded-full bg-indigo-500/10 blur-2xl"></div>
+      </div>
+
+      <!-- Search, Category Filter & Sort Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <!-- Category Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+          <button onclick="setCategoryFilter('All')" data-cat="All" class="cat-pill px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap">
+            All Items
+          </button>
+          <button onclick="setCategoryFilter('Furniture')" data-cat="Furniture" class="cat-pill px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap">
+            <i class="fa-solid fa-bed mr-1.5"></i>Furniture
+          </button>
+          <button onclick="setCategoryFilter('Appliances')" data-cat="Appliances" class="cat-pill px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap">
+            <i class="fa-solid fa-tv mr-1.5"></i>Appliances
+          </button>
+        </div>
+
+        <!-- Search & Sort -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 md:max-w-lg">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input id="search-input" type="text" oninput="renderCatalog()" placeholder="Search beds, sofas, fridge, TV..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 text-sm outline-none transition" />
+          </div>
+          <select id="sort-select" onchange="renderCatalog()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 focus:border-teal-500 outline-none cursor-pointer">
+            <option value="default">Sort: Featured</option>
+            <option value="price-asc">Rent: Low to High</option>
+            <option value="price-desc">Rent: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: MY RENTALS (CUSTOMER DASHBOARD) ==================== -->
+    <section id="view-rentals" class="hidden animate-fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-800">My Rentals & Support</h2>
+          <p class="text-sm text-slate-500">Manage your active subscriptions, extend tenures, or request maintenance.</p>
+        </div>
+        <button onclick="switchView('catalog')" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition">
+          <i class="fa-solid fa-plus"></i> Rent More Items
+        </button>
+      </div>
+
+      <!-- Sub-tabs -->
+      <div class="flex items-center gap-2 border-b border-slate-200 mb-6 overflow-x-auto">
+        <button onclick="switchRentalTab('active')" id="rtab-active" class="rental-tab px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          Active Rentals
+        </button>
+        <button onclick="switchRentalTab('maintenance')" id="rtab-maintenance" class="rental-tab px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          Maintenance Requests
+        </button>
+        <button onclick="switchRentalTab('history')" id="rtab-history" class="rental-tab px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          Rental History
+        </button>
+      </div>
+
+      <!-- Tab Content Containers -->
+      <div id="rentals-active-list" class="space-y-4"></div>
+      <div id="rentals-maintenance-list" class="hidden space-y-4"></div>
+      <div id="rentals-history-list" class="hidden space-y-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: ADMIN / VENDOR DASHBOARD ==================== -->
+    <section id="view-admin" class="hidden animate-fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-2xl font-extrabold text-slate-800">Admin & Vendor Dashboard</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Operations</span>
+          </div>
+          <p class="text-sm text-slate-500">Monitor KPIs, manage inventory, dispatch deliveries, and resolve maintenance tickets.</p>
+        </div>
+        <button onclick="openProductFormModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition">
+          <i class="fa-solid fa-plus"></i> Add New Product
+        </button>
+      </div>
+
+      <!-- KPI Overview Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Rentals</span>
+            <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+              <i class="fa-solid fa-boxes-stacked"></i>
+            </div>
+          </div>
+          <div id="kpi-active-rentals" class="text-2xl font-extrabold text-slate-800">0</div>
+          <p class="text-xs text-teal-600 font-medium mt-1"><i class="fa-solid fa-arrow-trend-up mr-1"></i>Live subscriptions</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Monthly Recurring Rev</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i class="fa-solid fa-indian-rupee-sign"></i>
+            </div>
+          </div>
+          <div id="kpi-mrr" class="text-2xl font-extrabold text-slate-800">₹0</div>
+          <p class="text-xs text-slate-500 mt-1">Estimated active MRR</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Product Utilization</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i class="fa-solid fa-chart-pie"></i>
+            </div>
+          </div>
+          <div id="kpi-utilization" class="text-2xl font-extrabold text-slate-800">0%</div>
+          <p class="text-xs text-slate-500 mt-1">Rented vs total fleet</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Open Maintenance</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i class="fa-solid fa-screwdriver-wrench"></i>
+            </div>
+          </div>
+          <div id="kpi-tickets" class="text-2xl font-extrabold text-slate-800">0</div>
+          <p class="text-xs text-amber-600 font-medium mt-1">Pending resolution</p>
+        </div>
+      </div>
+
+      <!-- Admin Sub-tabs -->
+      <div class="flex items-center gap-2 border-b border-slate-200 mb-6 overflow-x-auto">
+        <button onclick="switchAdminTab('inventory')" id="atab-inventory" class="admin-tab px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <i class="fa-solid fa-warehouse mr-1.5"></i>Inventory
+        </button>
+        <button onclick="switchAdminTab('orders')" id="atab-orders" class="admin-tab px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <i class="fa-solid fa-truck mr-1.5"></i>Orders & Schedules
+        </button>
+        <button onclick="switchAdminTab('maintenance')" id="atab-maintenance" class="admin-tab px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <i class="fa-solid fa-wrench mr-1.5"></i>Maintenance & Claims
+        </button>
+        <button onclick="switchAdminTab('areas')" id="atab-areas" class="admin-tab px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <i class="fa-solid fa-map-location-dot mr-1.5"></i>Service Areas
+        </button>
+      </div>
+
+      <!-- Admin Tab: Inventory -->
+      <div id="admin-panel-inventory" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                <th class="py-3.5 px-4 font-semibold">Product</th>
+                <th class="py-3.5 px-4 font-semibold">Category</th>
+                <th class="py-3.5 px-4 font-semibold">Base Rent / mo</th>
+                <th class="py-3.5 px-4 font-semibold">Deposit</th>
+                <th class="py-3.5 px-4 font-semibold">Stock</th>
+                <th class="py-3.5 px-4 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-inventory-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Tab: Orders & Delivery Schedules -->
+      <div id="admin-panel-orders" class="hidden space-y-4">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- Admin Tab: Maintenance & Claims -->
+      <div id="admin-panel-maintenance" class="hidden space-y-4">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- Admin Tab: Service Areas -->
+      <div id="admin-panel-areas" class="hidden bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+        <h3 class="text-base font-bold text-slate-800 mb-1">Active Service Cities</h3>
+        <p class="text-sm text-slate-500 mb-5">Toggle cities to enable or pause deliveries and customer bookings in those regions.</p>
+        <div id="admin-areas-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-700">RentEase</span>
+        <span>•</span>
+        <span>Sustainable Urban Furniture & Appliance Rentals</span>
+      </div>
+      <div id="sync-status-indicator" class="flex items-center gap-1.5 font-medium">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span>Initializing storage...</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== SLIDE-OUT CART & CHECKOUT DRAWER ==================== -->
+  <div id="cart-overlay" onclick="toggleCartDrawer(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden transition-opacity"></div>
+  <aside id="cart-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <div class="flex items-center gap-2.5">
+        <i class="fa-solid fa-cart-shopping text-teal-600 text-lg"></i>
+        <h3 class="text-lg font-bold text-slate-800">Your Rental Cart</h3>
+      </div>
+      <button onclick="toggleCartDrawer(false)" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500 transition">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <!-- Cart Items -->
+      <div id="cart-items-container" class="space-y-3"></div>
+
+      <!-- Checkout Form (Hidden if cart empty) -->
+      <form id="checkout-form" onsubmit="handlePlaceOrder(event)" class="hidden pt-4 border-t border-slate-200 space-y-4">
+        <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Delivery Details</h4>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Delivery City / Service Area</label>
+          <select id="checkout-city" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:border-teal-500 outline-none">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Preferred Delivery Date</label>
+          <input id="checkout-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:border-teal-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Full Delivery Address</label>
+          <textarea id="checkout-address" rows="2" required placeholder="Flat/House No, Building, Street, Landmark..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:border-teal-500 outline-none resize-none"></textarea>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">
+          <div class="flex justify-between text-slate-600">
+            <span>Monthly Rent Subtotal</span>
+            <span id="cart-monthly-total" class="font-semibold text-slate-800">₹0/mo</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Refundable Security Deposit</span>
+            <span id="cart-deposit-total" class="font-semibold text-slate-800">₹0</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Delivery & Installation</span>
+            <span class="font-semibold text-teal-600">FREE</span>
+          </div>
+          <div class="border-t border-slate-200 pt-2 flex justify-between text-base font-extrabold text-slate-900">
+            <span>Total Upfront Payable</span>
+            <span id="cart-upfront-total" class="text-teal-700">₹0</span>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-check-circle"></i> Place Rental Order
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- ==================== MODAL: PRODUCT DETAILS & TENURE SELECTOR ==================== -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl animate-fade-in max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <span id="pm-category" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 text-xs font-bold uppercase tracking-wide">Category</span>
+        <button onclick="closeModal('product-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Left: Image -->
+        <div class="bg-slate-100 rounded-2xl overflow-hidden flex items-center justify-center h-56 md:h-full min-h-[220px] relative">
+          <img id="pm-img" src="" alt="" class="w-full h-full object-cover" />
+          <span id="pm-stock-badge" class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-xs font-bold shadow-sm"></span>
+        </div>
+
+        <!-- Right: Details & Tenure -->
+        <div class="flex flex-col justify-between">
+          <div>
+            <h3 id="pm-name" class="text-xl font-extrabold text-slate-800 mb-2">Product Name</h3>
+            <p id="pm-desc" class="text-sm text-slate-500 mb-5 leading-relaxed"></p>
+
+            <!-- Tenure Selector -->
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Select Rental Tenure</label>
+            <div class="grid grid-cols-3 gap-2 mb-5">
+              <button type="button" onclick="selectModalTenure(3)" id="tenure-btn-3" class="tenure-btn py-2.5 px-2 rounded-xl border text-center transition">
+                <div class="text-sm font-bold">3 Mos</div>
+                <div class="text-[11px] opacity-75">Standard</div>
+              </button>
+              <button type="button" onclick="selectModalTenure(6)" id="tenure-btn-6" class="tenure-btn py-2.5 px-2 rounded-xl border text-center transition">
+                <div class="text-sm font-bold">6 Mos</div>
+                <div class="text-[11px] text-teal-600 font-semibold">Save 10%</div>
+              </button>
+              <button type="button" onclick="selectModalTenure(12)" id="tenure-btn-12" class="tenure-btn py-2.5 px-2 rounded-xl border text-center transition">
+                <div class="text-sm font-bold">12 Mos</div>
+                <div class="text-[11px] text-teal-600 font-semibold">Save 20%</div>
+              </button>
+            </div>
+
+            <!-- Pricing Breakdown -->
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 mb-5">
+              <div class="flex items-baseline justify-between">
+                <span class="text-xs font-semibold text-slate-500">Monthly Rent</span>
+                <span id="pm-rent" class="text-2xl font-extrabold text-slate-800">₹0<span class="text-xs font-normal text-slate-500">/mo</span></span>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-600">
+                <span>Refundable Security Deposit</span>
+                <span id="pm-deposit" class="font-bold text-slate-800">₹0</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="pm-add-btn" onclick="addSelectedProductToCart()" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-cart-plus"></i> Add to Cart
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: AUTH & DEMO ROLE SWITCHER ==================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">Account & Role Access</h3>
+        <button onclick="closeModal('auth-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Current User Info -->
+      <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 mb-5 flex items-center justify-between">
+        <div>
+          <div id="auth-modal-name" class="text-sm font-bold text-slate-800">Guest User</div>
+          <div id="auth-modal-email" class="text-xs text-slate-500">Demo session active</div>
+        </div>
+        <span id="auth-modal-role-pill" class="px-2.5 py-1 rounded-lg bg-teal-100 text-teal-800 text-xs font-bold">Customer</span>
+      </div>
+
+      <!-- Quick Demo Role Switcher -->
+      <div class="mb-5">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Quick Demo Mode (Switch Role)</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="setUserRole('customer')" class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-teal-500 bg-white hover:bg-teal-50 text-sm font-semibold text-slate-700 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user text-teal-600"></i> Customer
+          </button>
+          <button onclick="setUserRole('admin')" class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-indigo-500 bg-white hover:bg-indigo-50 text-sm font-semibold text-slate-700 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user-shield text-indigo-600"></i> Admin / Vendor
+          </button>
+        </div>
+      </div>
+
+      <!-- Sign In / Sign Up Form -->
+      <form onsubmit="handleProfileUpdate(event)" class="space-y-3 pt-4 border-t border-slate-200">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Personalize Profile</p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+          <input id="auth-name-input" type="text" required placeholder="e.g., Aarav Sharma" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
+          <input id="auth-email-input" type="email" required placeholder="aarav@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition">
+          Save & Continue
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MAINTENANCE REQUEST ==================== -->
+  <div id="maintenance-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">Request Maintenance</h3>
+        <button onclick="closeModal('maintenance-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="handleMaintenanceSubmit(event)" class="space-y-4">
+        <input type="hidden" id="maint-order-id" />
+        <input type="hidden" id="maint-item-name" />
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-sm">
+          <span class="text-slate-500">Item:</span> <strong id="maint-display-item" class="text-slate-800"></strong>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Issue Type</label>
+          <select id="maint-issue-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none">
+            <option value="Repair / Malfunction">Repair / Malfunction</option>
+            <option value="Structural / Wear & Tear">Structural / Wear & Tear</option>
+            <option value="Cleaning / Servicing">Cleaning / Servicing</option>
+            <option value="Replacement Request">Replacement Request</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Describe the Issue</label>
+          <textarea id="maint-description" rows="3" required placeholder="Please describe what needs fixing..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none resize-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition">
+          Submit Maintenance Ticket
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT PRODUCT (ADMIN) ==================== -->
+  <div id="product-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="pf-modal-title" class="text-lg font-extrabold text-slate-800">Add New Product</h3>
+        <button onclick="closeModal('product-form-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="handleProductFormSubmit(event)" class="space-y-4">
+        <input type="hidden" id="pf-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Product Name</label>
+            <input id="pf-name" type="text" required placeholder="e.g., Queen Size Bed" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <select id="pf-category" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none">
+              <option value="Furniture">Furniture</option>
+              <option value="Appliances">Appliances</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Base Rent (₹/mo)</label>
+            <input id="pf-rent" type="number" min="100" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Deposit (₹)</label>
+            <input id="pf-deposit" type="number" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Qty</label>
+            <input id="pf-stock" type="number" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Image URL (Optional)</label>
+          <input id="pf-image" type="url" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Description</label>
+          <textarea id="pf-desc" rows="2" required placeholder="Key specs, dimensions, and features..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-500 outline-none resize-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition">
+          Save Product
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ==================== APPLICATION LOGIC (FIREBASE + STATE) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== SEED DATA ====================
+    const SEED_PRODUCTS = [
+      {
+        id: "prod-bed-01",
+        name: "Queen Size Engineered Wood Bed",
+        category: "Furniture",
+        baseRent: 949,
+        deposit: 1800,
+        stock: 8,
+        totalFleet: 12,
+        description: "Sturdy 60x78 inch queen bed with warm walnut finish and under-bed storage support. Includes free assembly.",
+        image: "https://placehold.co/600x400/e2e8f0/1e293b?text=Queen+Size+Bed"
+      },
+      {
+        id: "prod-sofa-02",
+        name: "3-Seater Fabric Sofa (Slate Grey)",
+        category: "Furniture",
+        baseRent: 1199,
+        deposit: 2200,
+        stock: 5,
+        totalFleet: 9,
+        description: "Plush high-density foam 3-seater sofa upholstered in spill-resistant slate grey fabric. Ideal for modern living rooms.",
+        image: "https://placehold.co/600x400/cbd5e1/1e293b?text=3-Seater+Fabric+Sofa"
+      },
+      {
+        id: "prod-study-03",
+        name: "Ergonomic Study Table & Mesh Chair",
+        category: "Furniture",
+        baseRent: 649,
+        deposit: 1200,
+        stock: 14,
+        totalFleet: 18,
+        description: "Work-from-home bundle featuring a spacious oak-top desk and breathable lumbar-support ergonomic chair.",
+        image: "https://placehold.co/600x400/e2e8f0/0f766e?text=Study+Table+%26+Chair"
+      },
+      {
+        id: "prod-dining-04",
+        name: "4-Seater Solid Wood Dining Table",
+        category: "Furniture",
+        baseRent: 1099,
+        deposit: 2000,
+        stock: 4,
+        totalFleet: 7,
+        description: "Compact 4-seater solid wood dining set with cushioned chairs, perfect for urban apartments.",
+        image: "https://placehold.co/600x400/f1f5f9/1e293b?text=4-Seater+Dining+Table"
+      },
+      {
+        id: "prod-fridge-05",
+        name: "260L Double Door Frost-Free Fridge",
+        category: "Appliances",
+        baseRent: 1049,
+        deposit: 2000,
+        stock: 6,
+        totalFleet: 11,
+        description: "3-Star energy-efficient double door refrigerator with inverter compressor and toughened glass shelves.",
+        image: "https://placehold.co/600x400/ccfbf1/115e59?text=260L+Double+Door+Fridge"
+      },
+      {
+        id: "prod-washer-06",
+        name: "7kg Front-Load Washing Machine",
+        category: "Appliances",
+        baseRent: 1149,
+        deposit: 2200,
+        stock: 5,
+        totalFleet: 10,
+        description: "Fully automatic front-load washer with 15 wash programs, quick wash, and gentle fabric care.",
+        image: "https://placehold.co/600x400/e0f2fe/0369a1?text=7kg+Washing+Machine"
+      },
+      {
+        id: "prod-tv-07",
+        name: "43\" 4K Ultra HD Smart LED TV",
+        category: "Appliances",
+        baseRent: 1299,
+        deposit: 2500,
+        stock: 7,
+        totalFleet: 12,
+        description: "Bezel-less 4K Smart TV with built-in streaming apps, Dolby Audio, and wall-mount installation included.",
+        image: "https://placehold.co/600x400/1e293b/f8fafc?text=43%22+4K+Smart+TV"
+      },
+      {
+        id: "prod-micro-08",
+        name: "23L Convection Microwave Oven",
+        category: "Appliances",
+        baseRent: 499,
+        deposit: 900,
+        stock: 11,
+        totalFleet: 15,
+        description: "Multi-stage convection microwave for baking, grilling, and reheating with auto-cook Indian menus.",
+        image: "https://placehold.co/600x400/f1f5f9/0f766e?text=23L+Convection+Microwave"
+      }
+    ];
+
+    const SEED_AREAS = [
+      { id: "city-blr", name: "Bengaluru", active: true },
+      { id: "city-bom", name: "Mumbai", active: true },
+      { id: "city-del", name: "Delhi NCR", active: true },
+      { id: "city-hyd", name: "Hyderabad", active: true },
+      { id: "city-pnq", name: "Pune", active: true }
+    ];
+
+    const SEED_ORDERS = [
+      {
+        id: "ORD-8841",
+        userId: "demo-user",
+        customerName: "Aarav Sharma",
+        city: "Bengaluru",
+        address: "Flat 402, Indiranagar 100ft Rd, Bengaluru",
+        deliveryDate: "2026-12-20",
+        status: "Active",
+        items: [
+          { productId: "prod-fridge-05", name: "260L Double Door Frost-Free Fridge", tenure: 6, monthlyRent: 944, deposit: 2000 }
+        ],
+        monthlyTotal: 944,
+        depositTotal: 2000,
+        createdAt: Date.now() - 86400000 * 10
+      },
+      {
+        id: "ORD-8712",
+        userId: "demo-user",
+        customerName: "Aarav Sharma",
+        city: "Bengaluru",
+        address: "Flat 402, Indiranagar 100ft Rd, Bengaluru",
+        deliveryDate: "2026-06-15",
+        status: "Returned",
+        items: [
+          { productId: "prod-study-03", name: "Ergonomic Study Table & Mesh Chair", tenure: 3, monthlyRent: 649, deposit: 1200 }
+        ],
+        monthlyTotal: 649,
+        depositTotal: 1200,
+        createdAt: Date.now() - 86400000 * 120
+      }
+    ];
+
+    const SEED_MAINTENANCE = [
+      {
+        id: "MNT-301",
+        orderId: "ORD-8841",
+        userId: "demo-user",
+        customerName: "Aarav Sharma",
+        itemName: "260L Double Door Frost-Free Fridge",
+        issueType: "Cleaning / Servicing",
+        description: "Cooling seems slightly lower in the bottom vegetable drawer. Please check thermostat.",
+        status: "Open",
+        createdAt: Date.now() - 86400000 * 2
+      }
+    ];
+
+    // ==================== APP STATE ====================
+    const state = {
+      view: 'catalog',
+      rentalTab: 'active',
+      adminTab: 'inventory',
+      selectedCity: 'Bengaluru',
+      categoryFilter: 'All',
+      role: 'customer', // 'customer' | 'admin'
+      user: {
+        uid: 'demo-user',
+        name: 'Aarav Sharma',
+        email: 'aarav@rentease.demo'
+      },
+      products: [...SEED_PRODUCTS],
+      orders: [...SEED_ORDERS],
+      maintenance: [...SEED_MAINTENANCE],
+      serviceAreas: [...SEED_AREAS],
+      cart: [],
+      modalProduct: null,
+      modalTenure: 6,
+      firebaseReady: false
+    };
+
+    let db = null;
+    let auth = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'rentease-default';
+
+    // ==================== FIREBASE INITIALIZATION ====================
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          setSyncStatus('Local Demo Mode', 'bg-teal-500');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // RULE 3: Auth before queries
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (fbUser) => {
+          if (fbUser) {
+            state.user.uid = fbUser.uid;
+            state.firebaseReady = true;
+            setSyncStatus('Cloud Synced', 'bg-emerald-500');
+            subscribeToFirestore();
+          }
+        });
+      } catch (err) {
+        console.warn("Firebase unavailable, running in local state mode:", err);
+        setSyncStatus('Offline Demo Mode', 'bg-amber-500');
+      }
+    }
+
+    function setSyncStatus(text, dotClass) {
+      const el = document.getElementById('sync-status-indicator');
+      if (el) {
+        el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotClass}"></span><span>${text}</span>`;
+      }
+    }
+
+    function subscribeToFirestore() {
+      if (!db || !state.firebaseReady) return;
+
+      // Products Listener (Public collection)
+      const prodRef = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+      onSnapshot(prodRef, (snap) => {
+        if (snap.empty) {
+          // Seed initial products to Firestore
+          SEED_PRODUCTS.forEach(p => setDoc(doc(prodRef, p.id), p).catch(() => {}));
+        } else {
+          state.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderAll();
+        }
+      }, (err) => console.warn("Products sync error:", err));
+
+      // Orders Listener (Public collection so Admin & Customer can view in demo)
+      const ordRef = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+      onSnapshot(ordRef, (snap) => {
+        if (!snap.empty) {
+          state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          renderAll();
+        }
+      }, (err) => console.warn("Orders sync error:", err));
+
+      // Maintenance Listener
+      const mntRef = collection(db, 'artifacts', appId, 'public', 'data', 'maintenance');
+      onSnapshot(mntRef, (snap) => {
+        if (!snap.empty) {
+          state.maintenance = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          renderAll();
+        }
+      }, (err) => console.warn("Maintenance sync error:", err));
+
+      // Service Areas Listener
+      const areaRef = collection(db, 'artifacts', appId, 'public', 'data', 'serviceAreas');
+      onSnapshot(areaRef, (snap) => {
+        if (snap.empty) {
+          SEED_AREAS.forEach(a => setDoc(doc(areaRef, a.id), a).catch(() => {}));
+        } else {
+          state.serviceAreas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderCitySelectors();
+          renderAdminAreas();
+        }
+      }, (err) => console.warn("Areas sync error:", err));
+    }
+
+    // Helper to persist a doc to Firestore if online
+    async function saveDoc(colName, id, data) {
+      if (!db || !state.firebaseReady) return;
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id), data, { merge: true });
+      } catch (e) {
+        console.warn(`Firestore write failed for ${colName}/${id}:`, e);
+      }
+    }
+
+    async function removeDoc(colName, id) {
+      if (!db || !state.firebaseReady) return;
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id));
+      } catch (e) {
+        console.warn(`Firestore delete failed for ${colName}/${id}:`, e);
+      }
+    }
+
+    // ==================== PRICING & UTILITY HELPERS ====================
+    function calculateTenureRent(baseRent, tenure) {
+      if (tenure === 6) return Math.round(baseRent * 0.90);
+      if (tenure === 12) return Math.round(baseRent * 0.80);
+      return baseRent;
+    }
+
+    function formatINR(amount) {
+      return '₹' + Number(amount || 0).toLocaleString('en-IN');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+        ? 'bg-slate-800 text-white'
+        : 'bg-teal-600 text-white';
+      const icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+
+      toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 animate-fade-in`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // ==================== NAVIGATION & ROLE ====================
+    window.switchView = function(viewName) {
+      state.view = viewName;
+      ['catalog', 'rentals', 'admin'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+        const btn = document.getElementById(`nav-${v}`);
+        const mobBtn = document.getElementById(`mob-nav-${v}`);
+        if (btn) {
+          btn.className = v === viewName
+            ? 'nav-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-teal-700 shadow-sm'
+            : 'nav-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        }
+        if (mobBtn) {
+          mobBtn.className = v === viewName
+            ? 'mob-nav-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition bg-teal-600 text-white'
+            : 'mob-nav-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition bg-slate-100 text-slate-600';
+        }
+      });
+      renderAll();
+    };
+
+    window.toggleRoleQuick = function() {
+      const nextRole = state.role === 'customer' ? 'admin' : 'customer';
+      setUserRole(nextRole);
+    };
+
+    window.setUserRole = function(role) {
+      state.role = role;
+      const badgeIcon = document.getElementById('role-badge-icon');
+      const badgeText = document.getElementById('role-badge-text');
+      const modalPill = document.getElementById('auth-modal-role-pill');
+
+      if (role === 'admin') {
+        badgeIcon.className = 'fa-solid fa-user-shield text-indigo-600';
+        badgeText.textContent = 'Admin';
+        modalPill.textContent = 'Admin / Vendor';
+        modalPill.className = 'px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold';
+        switchView('admin');
+        showToast('Switched to Admin / Vendor Dashboard', 'info');
+      } else {
+        badgeIcon.className = 'fa-solid fa-user text-teal-600';
+        badgeText.textContent = 'Customer';
+        modalPill.textContent = 'Customer';
+        modalPill.className = 'px-2.5 py-1 rounded-lg bg-teal-100 text-teal-800 text-xs font-bold';
+        switchView('catalog');
+        showToast('Switched to Customer View', 'info');
+      }
+      closeModal('auth-modal');
+    };
+
+    window.openAuthModal = function() {
+      document.getElementById('auth-modal-name').textContent = state.user.name;
+      document.getElementById('auth-modal-email').textContent = state.user.email;
+      document.getElementById('auth-name-input').value = state.user.name;
+      document.getElementById('auth-email-input').value = state.user.email;
+      openModal('auth-modal');
+    };
+
+    window.handleProfileUpdate = function(e) {
+      e.preventDefault();
+      state.user.name = document.getElementById('auth-name-input').value.trim();
+      state.user.email = document.getElementById('auth-email-input').value.trim();
+      document.getElementById('auth-btn-label').textContent = state.user.name.split(' ')[0];
+      closeModal('auth-modal');
+      showToast(`Welcome, ${state.user.name}!`);
+    };
+
+    // ==================== CITY SELECTOR ====================
+    function renderCitySelectors() {
+      const activeCities = state.serviceAreas.filter(a => a.active);
+      const navSelect = document.getElementById('city-selector');
+      const checkoutSelect = document.getElementById('checkout-city');
+
+      const optionsHtml = activeCities.length
+        ? activeCities.map(c => `<option value="${c.name}" ${c.name === state.selectedCity ? 'selected' : ''}>${c.name}</option>`).join('')
+        : `<option value="Bengaluru">Bengaluru</option>`;
+
+      navSelect.innerHTML = optionsHtml;
+      checkoutSelect.innerHTML = optionsHtml;
+
+      if (activeCities.length && !activeCities.some(c => c.name === state.selectedCity)) {
+        state.selectedCity = activeCities[0].name;
+      }
+      document.getElementById('hero-city-name').textContent = state.selectedCity;
+    }
+
+    window.handleCityChange = function(city) {
+      state.selectedCity = city;
+      document.getElementById('hero-city-name').textContent = city;
+      document.getElementById('checkout-city').value = city;
+      showToast(`Location updated to ${city}`, 'info');
+    };
+
+    // ==================== CATALOG RENDERING ====================
+    window.setCategoryFilter = function(cat) {
+      state.categoryFilter = cat;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const isActive = btn.dataset.cat === cat;
+        btn.className = isActive
+          ? 'cat-pill px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-slate-800 text-white shadow-sm'
+          : 'cat-pill px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+      renderCatalog();
+    };
+
+    window.renderCatalog = function() {
+      const grid = document.getElementById('catalog-grid');
+      const query = (document.getElementById('search-input').value || '').toLowerCase();
+      const sort = document.getElementById('sort-select').value;
+
+      let filtered = state.products.filter(p => {
+        const matchCat = state.categoryFilter === 'All' || p.category === state.categoryFilter;
+        const matchQuery = p.name.toLowerCase().includes(query) || p.description.toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      if (sort === 'price-asc') filtered.sort((a, b) => a.baseRent - b.baseRent);
+      if (sort === 'price-desc') filtered.sort((a, b) => b.baseRent - a.baseRent);
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-12 text-center border border-slate-200">
+            <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-3"></i>
+            <h3 class="text-base font-bold text-slate-700">No products found</h3>
+            <p class="text-sm text-slate-500 mt-1">Try adjusting your search or category filter.</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const startingRent = calculateTenureRent(p.baseRent, 12);
+        const inStock = p.stock > 0;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col group">
+            <div class="relative h-44 bg-slate-100 overflow-hidden cursor-pointer" onclick="openProductModal('${p.id}')">
+              <img src="${p.image}" alt="${p.name}" onerror="this.src='https://placehold.co/600x400/e2e8f0/1e293b?text=${encodeURIComponent(p.name)}'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-white/90 backdrop-blur text-slate-700 text-[11px] font-bold shadow-xs">
+                ${p.category}
+              </span>
+              <span class="absolute top-3 right-3 px-2 py-0.5 rounded-lg text-[11px] font-bold ${inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+                ${inStock ? `${p.stock} left` : 'Out of Stock'}
+              </span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 onclick="openProductModal('${p.id}')" class="font-bold text-slate-800 text-base leading-snug mb-1 cursor-pointer hover:text-teal-700 transition">${p.name}</h3>
+                <p class="text-xs text-slate-500 line-clamp-2 mb-4">${p.description}</p>
+              </div>
+              <div>
+                <div class="flex items-end justify-between border-t border-slate-100 pt-3 mb-3">
+                  <div>
+                    <span class="text-[11px] text-slate-400 block">Starts at</span>
+                    <span class="text-lg font-extrabold text-slate-800">${formatINR(startingRent)}<span class="text-xs font-normal text-slate-500">/mo</span></span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-[11px] text-slate-400 block">Deposit</span>
+                    <span class="text-xs font-bold text-slate-600">${formatINR(p.deposit)}</span>
+                  </div>
+                </div>
+                <button onclick="openProductModal('${p.id}')" ${!inStock ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-sm font-semibold transition ${inStock ? 'bg-slate-800 hover:bg-teal-600 text-white' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
+                  ${inStock ? 'Select Tenure & Rent' : 'Currently Unavailable'}
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    };
+
+    // ==================== PRODUCT DETAIL MODAL ====================
+    window.openProductModal = function(productId) {
+      const p = state.products.find(x => x.id === productId);
+      if (!p) return;
+      state.modalProduct = p;
+      state.modalTenure = 6;
+
+      document.getElementById('pm-category').textContent = p.category;
+      document.getElementById('pm-name').textContent = p.name;
+      document.getElementById('pm-desc').textContent = p.description;
+      document.getElementById('pm-deposit').textContent = formatINR(p.deposit);
+      const img = document.getElementById('pm-img');
+      img.src = p.image;
+      img.onerror = () => { img.src = `https://placehold.co/600x400/e2e8f0/1e293b?text=${encodeURIComponent(p.name)}`; };
+
+      const stockBadge = document.getElementById('pm-stock-badge');
+      stockBadge.textContent = p.stock > 0 ? `${p.stock} Available` : 'Out of Stock';
+      stockBadge.className = `absolute top-3 left-3 px-2.5 py-1 rounded-lg text-xs font-bold shadow-sm ${p.stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}`;
+
+      const addBtn = document.getElementById('pm-add-btn');
+      addBtn.disabled = p.stock <= 0;
+      addBtn.className = p.stock > 0
+        ? 'w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2'
+        : 'w-full py-3 rounded-xl bg-slate-200 text-slate-400 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-2';
+
+      selectModalTenure(6);
+      openModal('product-modal');
+    };
+
+    window.selectModalTenure = function(months) {
+      state.modalTenure = months;
+      [3, 6, 12].forEach(m => {
+        const btn = document.getElementById(`tenure-btn-${m}`);
+        btn.className = m === months
+          ? 'tenure-btn py-2.5 px-2 rounded-xl border-2 border-teal-600 bg-teal-50 text-teal-900 text-center transition'
+          : 'tenure-btn py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-slate-300 text-center transition';
+      });
+      if (state.modalProduct) {
+        const rent = calculateTenureRent(state.modalProduct.baseRent, months);
+        document.getElementById('pm-rent').innerHTML = `${formatINR(rent)}<span class="text-xs font-normal text-slate-500">/mo</span>`;
+      }
+    };
+
+    window.addSelectedProductToCart = function() {
+      const p = state.modalProduct;
+      if (!p || p.stock <= 0) return;
+
+      const rent = calculateTenureRent(p.baseRent, state.modalTenure);
+      state.cart.push({
+        cartItemId: 'ci-' + Date.now() + Math.random().toString(36).slice(2, 6),
+        productId: p.id,
+        name: p.name,
+        tenure: state.modalTenure,
+        monthlyRent: rent,
+        deposit: p.deposit
+      });
+
+      closeModal('product-modal');
+      renderCart();
+      showToast(`${p.name} (${state.modalTenure} mos) added to cart`);
+    };
+
+    // ==================== CART & CHECKOUT ====================
+    window.toggleCartDrawer = function(open) {
+      const overlay = document.getElementById('cart-overlay');
+      const drawer = document.getElementById('cart-drawer');
+      if (open) {
+        overlay.classList.remove('hidden');
+        drawer.classList.remove('translate-x-full');
+        // Set min delivery date to tomorrow
+        const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+        const dateInput = document.getElementById('checkout-date');
+        if (!dateInput.value) dateInput.value = tomorrow;
+        dateInput.min = tomorrow;
+      } else {
+        overlay.classList.add('hidden');
+        drawer.classList.add('translate-x-full');
+      }
+    };
+
+    window.removeFromCart = function(cartItemId) {
+      state.cart = state.cart.filter(i => i.cartItemId !== cartItemId);
+      renderCart();
+    };
+
+    function renderCart() {
+      const badge = document.getElementById('cart-badge');
+      badge.textContent = state.cart.length;
+      badge.classList.toggle('hidden', state.cart.length === 0);
+
+      const container = document.getElementById('cart-items-container');
+      const form = document.getElementById('checkout-form');
+
+      if (!state.cart.length) {
+        container.innerHTML = `
+          <div class="text-center py-12">
+            <i class="fa-solid fa-cart-shopping text-4xl text-slate-200 mb-3"></i>
+            <p class="text-sm font-semibold text-slate-600">Your rental cart is empty</p>
+            <p class="text-xs text-slate-400 mt-1">Browse furniture & appliances to add items.</p>
+          </div>`;
+        form.classList.add('hidden');
+        return;
+      }
+
+      form.classList.remove('hidden');
+      container.innerHTML = state.cart.map(item => `
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 flex items-start justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-bold text-slate-800">${item.name}</h4>
+            <p class="text-xs text-slate-500 mt-0.5">Tenure: <strong class="text-teal-700">${item.tenure} Months</strong></p>
+            <div class="text-xs text-slate-600 mt-1">
+              Rent: <strong>${formatINR(item.monthlyRent)}/mo</strong> • Deposit: <strong>${formatINR(item.deposit)}</strong>
+            </div>
+          </div>
+          <button onclick="removeFromCart('${item.cartItemId}')" class="text-slate-400 hover:text-rose-600 p-1 transition" title="Remove">
+            <i class="fa-solid fa-trash-can text-sm"></i>
+          </button>
+        </div>
+      `).join('');
+
+      const monthlyTotal = state.cart.reduce((s, i) => s + i.monthlyRent, 0);
+      const depositTotal = state.cart.reduce((s, i) => s + i.deposit, 0);
+      const upfrontTotal = monthlyTotal + depositTotal;
+
+      document.getElementById('cart-monthly-total').textContent = `${formatINR(monthlyTotal)}/mo`;
+      document.getElementById('cart-deposit-total').textContent = formatINR(depositTotal);
+      document.getElementById('cart-upfront-total').textContent = formatINR(upfrontTotal);
+    }
+
+    window.handlePlaceOrder = async function(e) {
+      e.preventDefault();
+      if (!state.cart.length) return;
+
+      const city = document.getElementById('checkout-city').value;
+      const deliveryDate = document.getElementById('checkout-date').value;
+      const address = document.getElementById('checkout-address').value.trim();
+
+      const monthlyTotal = state.cart.reduce((s, i) => s + i.monthlyRent, 0);
+      const depositTotal = state.cart.reduce((s, i) => s + i.deposit, 0);
+
+      const newOrder = {
+        id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+        userId: state.user.uid,
+        customerName: state.user.name,
+        city,
+        address,
+        deliveryDate,
+        status: 'Scheduled',
+        items: state.cart.map(({ productId, name, tenure, monthlyRent, deposit }) => ({
+          productId, name, tenure, monthlyRent, deposit
+        })),
+        monthlyTotal,
+        depositTotal,
+        createdAt: Date.now()
+      };
+
+      // Decrement inventory stock
+      for (const item of newOrder.items) {
+        const prod = state.products.find(p => p.id === item.productId);
+        if (prod && prod.stock > 0) {
+          prod.stock -= 1;
+          await saveDoc('products', prod.id, { stock: prod.stock });
+        }
+      }
+
+      state.orders.unshift(newOrder);
+      await saveDoc('orders', newOrder.id, newOrder);
+
+      state.cart = [];
+      document.getElementById('checkout-address').value = '';
+      renderCart();
+      toggleCartDrawer(false);
+      switchView('rentals');
+      showToast(`Order ${newOrder.id} placed! Delivery scheduled for ${deliveryDate}.`);
+    };
+
+    // ==================== MY RENTALS (CUSTOMER) ====================
+    window.switchRentalTab = function(tab) {
+      state.rentalTab = tab;
+      ['active', 'maintenance', 'history'].forEach(t => {
+        document.getElementById(`rentals-${t}-list`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`rtab-${t}`);
+        btn.className = t === tab
+          ? 'rental-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-teal-600 text-teal-700 transition whitespace-nowrap'
+          : 'rental-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition whitespace-nowrap';
+      });
+      renderRentals();
+    };
+
+    function getStatusBadge(status) {
+      const map = {
+        'Scheduled': 'bg-blue-100 text-blue-800',
+        'Delivered': 'bg-indigo-100 text-indigo-800',
+        'Active': 'bg-emerald-100 text-emerald-800',
+        'Pickup Scheduled': 'bg-amber-100 text-amber-800',
+        'Returned': 'bg-slate-200 text-slate-700',
+        'Open': 'bg-rose-100 text-rose-800',
+        'In Progress': 'bg-amber-100 text-amber-800',
+        'Resolved': 'bg-emerald-100 text-emerald-800'
+      };
+      return `<span class="px-2.5 py-1 rounded-lg text-xs font-bold ${map[status] || 'bg-slate-100 text-slate-700'}">${status}</span>`;
+    }
+
+    function renderRentals() {
+      const activeOrders = state.orders.filter(o => o.status !== 'Returned');
+      const historyOrders = state.orders.filter(o => o.status === 'Returned');
+
+      // Active Rentals
+      const activeEl = document.getElementById('rentals-active-list');
+      if (!activeOrders.length) {
+        activeEl.innerHTML = `<div class="bg-white rounded-2xl p-10 text-center border border-slate-200 text-slate-500 text-sm">No active rentals yet. Explore the catalog to rent your first item!</div>`;
+      } else {
+        activeEl.innerHTML = activeOrders.map(o => `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+              <div>
+                <span class="text-xs font-bold text-slate-400">ORDER #${o.id}</span>
+                <div class="text-sm font-semibold text-slate-700 mt-0.5"><i class="fa-solid fa-calendar text-teal-600 mr-1.5"></i>Delivery: ${o.deliveryDate} • ${o.city}</div>
+              </div>
+              ${getStatusBadge(o.status)}
+            </div>
+            <div class="space-y-3">
+              ${o.items.map(item => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                  <div>
+                    <h4 class="font-bold text-slate-800 text-sm">${item.name}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">Tenure: <strong>${item.tenure} Months</strong> • Rent: <strong>${formatINR(item.monthlyRent)}/mo</strong></p>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button onclick="openMaintenanceModal('${o.id}', '${item.name.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-500 text-xs font-semibold text-slate-700 transition">
+                      <i class="fa-solid fa-wrench text-teal-600 mr-1"></i>Maintenance
+                    </button>
+                    <button onclick="extendTenure('${o.id}', '${item.productId}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-500 text-xs font-semibold text-slate-700 transition">
+                      <i class="fa-solid fa-clock-rotate-left text-indigo-600 mr-1"></i>Extend +3M
+                    </button>
+                    ${o.status !== 'Pickup Scheduled' ? `
+                      <button onclick="scheduleReturn('${o.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-amber-500 text-xs font-semibold text-amber-700 transition">
+                        <i class="fa-solid fa-truck-ramp-box mr-1"></i>Schedule Return
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Maintenance Tickets
+      const maintEl = document.getElementById('rentals-maintenance-list');
+      if (!state.maintenance.length) {
+        maintEl.innerHTML = `<div class="bg-white rounded-2xl p-10 text-center border border-slate-200 text-slate-500 text-sm">No maintenance tickets submitted.</div>`;
+      } else {
+        maintEl.innerHTML = state.maintenance.map(t => `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-slate-400">${t.id}</span>
+                <span class="text-xs font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded">${t.issueType}</span>
+              </div>
+              <h4 class="font-bold text-slate-800 text-sm">${t.itemName}</h4>
+              <p class="text-xs text-slate-500 mt-1">${t.description}</p>
+            </div>
+            <div>${getStatusBadge(t.status)}</div>
+          </div>
+        `).join('');
+      }
+
+      // History
+      const histEl = document.getElementById('rentals-history-list');
+      if (!historyOrders.length) {
+        histEl.innerHTML = `<div class="bg-white rounded-2xl p-10 text-center border border-slate-200 text-slate-500 text-sm">No past rentals found.</div>`;
+      } else {
+        histEl.innerHTML = historyOrders.map(o => `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm opacity-85">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-400">ORDER #${o.id} • ${o.city}</span>
+              ${getStatusBadge(o.status)}
+            </div>
+            <div class="text-sm font-semibold text-slate-700">
+              ${o.items.map(i => `${i.name} (${i.tenure} mos)`).join(', ')}
+            </div>
+            <div class="text-xs text-slate-500 mt-1">Deposit Refunded: ${formatINR(o.depositTotal)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    window.openMaintenanceModal = function(orderId, itemName) {
+      document.getElementById('maint-order-id').value = orderId;
+      document.getElementById('maint-item-name').value = itemName;
+      document.getElementById('maint-display-item').textContent = itemName;
+      document.getElementById('maint-description').value = '';
+      openModal('maintenance-modal');
+    };
+
+    window.handleMaintenanceSubmit = async function(e) {
+      e.preventDefault();
+      const ticket = {
+        id: 'MNT-' + Math.floor(100 + Math.random() * 900),
+        orderId: document.getElementById('maint-order-id').value,
+        userId: state.user.uid,
+        customerName: state.user.name,
+        itemName: document.getElementById('maint-item-name').value,
+        issueType: document.getElementById('maint-issue-type').value,
+        description: document.getElementById('maint-description').value.trim(),
+        status: 'Open',
+        createdAt: Date.now()
+      };
+      state.maintenance.unshift(ticket);
+      await saveDoc('maintenance', ticket.id, ticket);
+      closeModal('maintenance-modal');
+      switchRentalTab('maintenance');
+      showToast(`Maintenance ticket ${ticket.id} submitted!`);
+    };
+
+    window.extendTenure = async function(orderId, productId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const item = order.items.find(i => i.productId === productId);
+      if (item) {
+        item.tenure += 3;
+        await saveDoc('orders', order.id, { items: order.items });
+        renderRentals();
+        showToast(`Extended ${item.name} tenure by +3 months!`);
+      }
+    };
+
+    window.scheduleReturn = async function(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = 'Pickup Scheduled';
+      await saveDoc('orders', order.id, { status: 'Pickup Scheduled' });
+      renderAll();
+      showToast(`Return pickup scheduled for Order #${orderId}`, 'info');
+    };
+
+    // ==================== ADMIN DASHBOARD ====================
+    window.switchAdminTab = function(tab) {
+      state.adminTab = tab;
+      ['inventory', 'orders', 'maintenance', 'areas'].forEach(t => {
+        document.getElementById(`admin-panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`atab-${t}`);
+        btn.className = t === tab
+          ? 'admin-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-teal-600 text-teal-700 transition whitespace-nowrap'
+          : 'admin-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition whitespace-nowrap';
+      });
+      renderAdmin();
+    };
+
+    function renderAdmin() {
+      // KPIs
+      const activeOrders = state.orders.filter(o => o.status !== 'Returned');
+      const mrr = activeOrders.reduce((sum, o) => sum + (o.monthlyTotal || 0), 0);
+      const totalFleet = state.products.reduce((s, p) => s + (p.totalFleet || p.stock + 2), 0);
+      const availableStock = state.products.reduce((s, p) => s + (p.stock || 0), 0);
+      const utilRate = totalFleet > 0 ? Math.round(((totalFleet - availableStock) / totalFleet) * 100) : 0;
+      const openTickets = state.maintenance.filter(m => m.status !== 'Resolved').length;
+
+      document.getElementById('kpi-active-rentals').textContent = activeOrders.length;
+      document.getElementById('kpi-mrr').textContent = formatINR(mrr);
+      document.getElementById('kpi-utilization').textContent = `${Math.max(0, Math.min(100, utilRate))}%`;
+      document.getElementById('kpi-tickets').textContent = openTickets;
+
+      // Inventory Table
+      const tbody = document.getElementById('admin-inventory-tbody');
+      tbody.innerHTML = state.products.map(p => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-4 font-semibold text-slate-800">${p.name}</td>
+          <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-xs font-semibold">${p.category}</span></td>
+          <td class="py-3.5 px-4 font-semibold">${formatINR(p.baseRent)}</td>
+          <td class="py-3.5 px-4 text-slate-600">${formatINR(p.deposit)}</td>
+          <td class="py-3.5 px-4">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${p.stock > 3 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${p.stock} units</span>
+          </td>
+          <td class="py-3.5 px-4 text-right space-x-2">
+            <button onclick="openProductFormModal('${p.id}')" class="text-indigo-600 hover:text-indigo-800 text-xs font-semibold">Edit</button>
+            <button onclick="deleteProduct('${p.id}')" class="text-rose-600 hover:text-rose-800 text-xs font-semibold">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Orders Panel
+      const ordPanel = document.getElementById('admin-panel-orders');
+      const statuses = ['Scheduled', 'Delivered', 'Active', 'Pickup Scheduled', 'Returned'];
+      ordPanel.innerHTML = state.orders.map(o => `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-bold text-slate-400">#${o.id}</span>
+              <span class="text-xs font-semibold text-slate-700">${o.customerName}</span>
+              <span class="text-xs text-slate-400">• ${o.city}</span>
+            </div>
+            <div class="text-sm font-bold text-slate-800">${o.items.map(i => `${i.name} (${i.tenure}M)`).join(', ')}</div>
+            <div class="text-xs text-slate-500 mt-1"><i class="fa-solid fa-location-dot mr-1"></i>${o.address} • Delivery: ${o.deliveryDate}</div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-extrabold text-teal-700">${formatINR(o.monthlyTotal)}/mo</span>
+            <select onchange="updateOrderStatus('${o.id}', this.value)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none focus:border-teal-500">
+              ${statuses.map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      `).join('');
+
+      // Maintenance Panel
+      const mntPanel = document.getElementById('admin-panel-maintenance');
+      const mStatuses = ['Open', 'In Progress', 'Resolved'];
+      mntPanel.innerHTML = state.maintenance.map(t => `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-bold text-slate-400">${t.id}</span>
+              <span class="text-xs font-semibold text-slate-700">${t.customerName}</span>
+              <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-700 text-xs font-semibold">${t.issueType}</span>
+            </div>
+            <div class="text-sm font-bold text-slate-800">${t.itemName}</div>
+            <p class="text-xs text-slate-500 mt-1">${t.description}</p>
+          </div>
+          <select onchange="updateMaintenanceStatus('${t.id}', this.value)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none focus:border-teal-500">
+            ${mStatuses.map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+
+      renderAdminAreas();
+    }
+
+    function renderAdminAreas() {
+      const grid = document.getElementById('admin-areas-grid');
+      grid.innerHTML = state.serviceAreas.map(a => `
+        <div class="flex items-center justify-between p-4 rounded-xl border ${a.active ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200 bg-slate-50'}">
+          <div class="flex items-center gap-3">
+            <i class="fa-solid fa-city ${a.active ? 'text-teal-600' : 'text-slate-400'}"></i>
+            <span class="font-bold text-sm text-slate-800">${a.name}</span>
+          </div>
+          <button onclick="toggleServiceArea('${a.id}')" class="px-3 py-1 rounded-lg text-xs font-bold transition ${a.active ? 'bg-teal-600 text-white' : 'bg-slate-300 text-slate-700'}">
+            ${a.active ? 'Active' : 'Paused'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    window.toggleServiceArea = async function(areaId) {
+      const area = state.serviceAreas.find(a => a.id === areaId);
+      if (!area) return;
+      area.active = !area.active;
+      await saveDoc('serviceAreas', area.id, { active: area.active });
+      renderCitySelectors();
+      renderAdminAreas();
+      showToast(`${area.name} is now ${area.active ? 'Active' : 'Paused'}`, 'info');
+    };
+
+    window.updateOrderStatus = async function(orderId, newStatus) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = newStatus;
+      await saveDoc('orders', order.id, { status: newStatus });
+      renderAll();
+      showToast(`Order #${orderId} updated to ${newStatus}`);
+    };
+
+    window.updateMaintenanceStatus = async function(ticketId, newStatus) {
+      const ticket = state.maintenance.find(t => t.id === ticketId);
+      if (!ticket) return;
+      ticket.status = newStatus;
+      await saveDoc('maintenance', ticket.id, { status: newStatus });
+      renderAll();
+      showToast(`Ticket ${ticketId} marked as ${newStatus}`);
+    };
+
+    window.openProductFormModal = function(productId = null) {
+      const p = productId ? state.products.find(x => x.id === productId) : null;
+      document.getElementById('pf-modal-title').textContent = p ? 'Edit Product' : 'Add New Product';
+      document.getElementById('pf-id').value = p ? p.id : '';
+      document.getElementById('pf-name').value = p ? p.name : '';
+      document.getElementById('pf-category').value = p ? p.category : 'Furniture';
+      document.getElementById('pf-rent').value = p ? p.baseRent : '';
+      document.getElementById('pf-deposit').value = p ? p.deposit : '';
+      document.getElementById('pf-stock').value = p ? p.stock : 5;
+      document.getElementById('pf-image').value = p ? p.image : '';
+      document.getElementById('pf-desc').value = p ? p.description : '';
+      openModal('product-form-modal');
+    };
+
+    window.handleProductFormSubmit = async function(e) {
+      e.preventDefault();
+      const id = document.getElementById('pf-id').value || ('prod-' + Date.now());
+      const name = document.getElementById('pf-name').value.trim();
+      const category = document.getElementById('pf-category').value;
+      const baseRent = Number(document.getElementById('pf-rent').value);
+      const deposit = Number(document.getElementById('pf-deposit').value);
+      const stock = Number(document.getElementById('pf-stock').value);
+      const image = document.getElementById('pf-image').value.trim() || `https://placehold.co/600x400/e2e8f0/1e293b?text=${encodeURIComponent(name)}`;
+      const description = document.getElementById('pf-desc').value.trim();
+
+      const existingIdx = state.products.findIndex(p => p.id === id);
+      const prodData = { id, name, category, baseRent, deposit, stock, totalFleet: Math.max(stock + 2, 10), image, description };
+
+      if (existingIdx >= 0) {
+        state.products[existingIdx] = prodData;
+      } else {
+        state.products.unshift(prodData);
+      }
+
+      await saveDoc('products', id, prodData);
+      closeModal('product-form-modal');
+      renderAll();
+      showToast(`Product "${name}" saved!`);
+    };
+
+    window.deleteProduct = async function(productId) {
+      state.products = state.products.filter(p => p.id !== productId);
+      await removeDoc('products', productId);
+      renderAll();
+      showToast('Product removed from inventory', 'info');
+    };
+
+    // ==================== MODAL HELPERS ====================
+    window.openModal = function(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    };
+
+    window.closeModal = function(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    };
+
+    // ==================== MASTER RENDER ====================
+    function renderAll() {
+      renderCatalog();
+      renderCart();
+      renderRentals();
+      renderAdmin();
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCitySelectors();
+      setCategoryFilter('All');
+      switchView('catalog');
+      switchRentalTab('active');
+      switchAdminTab('inventory');
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
